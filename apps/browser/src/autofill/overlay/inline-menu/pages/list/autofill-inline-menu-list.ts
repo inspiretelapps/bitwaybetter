@@ -51,6 +51,12 @@ export class AutofillInlineMenuList extends AutofillInlineMenuPageElement {
   private resizeObserver: ResizeObserver;
   private eventHandlersMemo: { [key: string]: EventListener } = {};
   private ciphers: InlineMenuCipherData[] = [];
+  /** Every cipher offered for the field, before the search filter is applied. */
+  private allCiphers: InlineMenuCipherData[] = [];
+  private searchQuery = "";
+  private searchContainer?: HTMLDivElement;
+  private searchInput?: HTMLInputElement;
+  private readonly minCiphersForSearch = 2;
   /** Non-null asserted. Set in buildInlineMenuList before any read. */
   private ciphersList!: HTMLUListElement;
   private cipherListScrollIsDebounced = false;
@@ -661,11 +667,149 @@ export class AutofillInlineMenuList extends AutofillInlineMenuPageElement {
       return;
     }
 
-    this.ciphers = this.getFilteredCiphersForTotpField(ciphers);
-    this.currentCipherIndex = 0;
+    this.allCiphers = this.getFilteredCiphersForTotpField(ciphers);
     this.showInlineMenuAccountCreation = showInlineMenuAccountCreation;
-    this.resetInlineMenuContainer();
+    this.renderFilteredListItems();
+  }
 
+  /**
+   * Rebuilds the list from the ciphers that match the current search query,
+   * keeping the search field (and its focus and caret) in place.
+   */
+  private renderFilteredListItems() {
+    const searchHadFocus = !!this.searchInput && this.shadowDom.activeElement === this.searchInput;
+    const selectionStart = this.searchInput?.selectionStart ?? null;
+    const selectionEnd = this.searchInput?.selectionEnd ?? null;
+
+    this.ciphers = this.filterCiphersBySearchQuery(this.allCiphers);
+    this.currentCipherIndex = 0;
+    this.resetInlineMenuContainer();
+    this.appendSearchField();
+    this.buildCipherListItems();
+
+    if (searchHadFocus && this.searchInput) {
+      this.searchInput.focus();
+      this.searchInput.setSelectionRange(selectionStart, selectionEnd);
+    }
+  }
+
+  /**
+   * Returns the ciphers whose name, username or other subtitle contain every
+   * word of the search query, ignoring case.
+   */
+  private filterCiphersBySearchQuery(ciphers: InlineMenuCipherData[]): InlineMenuCipherData[] {
+    const terms = this.searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) {
+      return ciphers;
+    }
+
+    return ciphers.filter((cipher) => {
+      const haystack = [
+        cipher.name,
+        cipher.login?.username,
+        cipher.login?.passkey?.userName,
+        cipher.login?.passkey?.rpName,
+        cipher.identity?.fullName,
+        cipher.identity?.username,
+        cipher.card,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return terms.every((term) => haystack.includes(term));
+    });
+  }
+
+  /**
+   * Adds the search field to the top of the list when there are enough ciphers
+   * to be worth filtering. The same element is reused between renders so the
+   * typed text survives updates to the list.
+   */
+  private appendSearchField() {
+    if (this.allCiphers.length < this.minCiphersForSearch) {
+      return;
+    }
+
+    if (!this.searchContainer || !this.searchInput) {
+      this.searchInput = globalThis.document.createElement("input");
+      this.searchInput.type = "search";
+      this.searchInput.classList.add("inline-menu-list-search-input");
+      this.searchInput.placeholder = "Search logins…";
+      this.searchInput.setAttribute("aria-label", "Search logins");
+      this.searchInput.autocomplete = "off";
+      this.searchInput.spellcheck = false;
+      this.searchInput.addEventListener(EVENTS.INPUT, this.handleSearchInput);
+      this.searchInput.addEventListener(EVENTS.KEYUP, this.handleSearchKeyUp);
+
+      this.searchContainer = globalThis.document.createElement("div");
+      this.searchContainer.classList.add("inline-menu-list-search");
+      this.searchContainer.appendChild(this.searchInput);
+
+      this.inlineMenuListContainer.addEventListener(EVENTS.KEYDOWN, this.handleTypeToSearchKeyDown);
+    }
+
+    this.searchInput.value = this.searchQuery;
+    this.inlineMenuListContainer.appendChild(this.searchContainer);
+  }
+
+  private handleSearchInput = () => {
+    this.searchQuery = this.searchInput?.value ?? "";
+    this.renderFilteredListItems();
+  };
+
+  /**
+   * ArrowDown moves from the search field to the first match, and Enter fills it.
+   */
+  private handleSearchKeyUp = (event: KeyboardEvent) => {
+    if (!EventSecurity.isEventTrusted(event)) {
+      return;
+    }
+
+    if (event.code === "ArrowDown") {
+      event.preventDefault();
+      this.focusFirstCipher();
+      return;
+    }
+
+    if ((event.code === "Enter" || event.code === "NumpadEnter") && this.ciphers.length) {
+      event.preventDefault();
+      const cipher = this.ciphers[0];
+      this.triggerFillCipherClickEvent(cipher, !!cipher.login?.passkey);
+    }
+  };
+
+  /**
+   * Typing a character while a list item has focus sends it to the search field.
+   */
+  private handleTypeToSearchKeyDown = (event: KeyboardEvent) => {
+    if (
+      !this.searchInput ||
+      event.target === this.searchInput ||
+      event.key.length !== 1 ||
+      event.key === " " ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      !EventSecurity.isEventTrusted(event)
+    ) {
+      return;
+    }
+
+    this.searchInput.focus();
+  };
+
+  private focusFirstCipher() {
+    const firstCipherElement = this.inlineMenuListContainer.querySelector<HTMLElement>(
+      ".inline-menu-list-action, [data-fill-cipher], [data-testid='inline-menu-new-item-button']",
+    );
+    firstCipherElement?.focus();
+  }
+
+  /**
+   * Builds the list of ciphers below the search field, or the empty state when
+   * nothing matches.
+   */
+  private buildCipherListItems() {
     if (!this.ciphers?.length) {
       this.buildNoResultsInlineMenuList();
       return;
@@ -1893,6 +2037,11 @@ export class AutofillInlineMenuList extends AutofillInlineMenuPageElement {
     ) as HTMLElement;
     if (unlockButtonElement) {
       unlockButtonElement.focus();
+      return;
+    }
+
+    if (this.searchInput && this.inlineMenuListContainer.contains(this.searchInput)) {
+      this.searchInput.focus();
       return;
     }
 

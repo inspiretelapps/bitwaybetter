@@ -620,3 +620,46 @@ body * {
     transition: none !important;
   }
 }
+
+.inline-menu-list-search {
+  padding: 0.6rem 0.6rem 0.4rem;
+  border-bottom-width: 0.1rem;
+  border-bottom-style: solid;
+
+  @include themify($themes) {
+    border-bottom-color: themed("borderColor");
+  }
+}
+
+.inline-menu-list-search-input {
+  width: 100%;
+  font-family: inherit;
+  font-size: 1.4rem;
+  line-height: 1.5;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.4rem;
+  border-width: 0.1rem;
+  border-style: solid;
+  outline: none;
+
+  @include themify($themes) {
+    color: themed("textColor");
+    background-color: themed("backgroundOffsetColor");
+    border-color: themed("borderColor");
+  }
+
+  &::placeholder {
+    @include themify($themes) {
+      color: themed("mutedTextColor");
+    }
+  }
+
+  &:focus {
+    outline-width: 0.2rem;
+    outline-style: solid;
+
+    @include themify($themes) {
+      outline-color: themed("focusOutlineColor");
+    }
+  }
+}
