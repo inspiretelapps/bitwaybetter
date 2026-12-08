@@ -144,6 +144,7 @@ export class AutofillInlineMenuList extends AutofillInlineMenuPageElement {
     const themeClass = `theme_${theme}`;
     globalThis.document.documentElement.classList.add(themeClass);
 
+    this.resetSearch();
     this.inlineMenuListContainer = globalThis.document.createElement("div");
     this.inlineMenuListContainer.classList.add("inline-menu-list-container", themeClass);
     if (!showAnimations) {
@@ -734,8 +735,8 @@ export class AutofillInlineMenuList extends AutofillInlineMenuPageElement {
       this.searchInput = globalThis.document.createElement("input");
       this.searchInput.type = "search";
       this.searchInput.classList.add("inline-menu-list-search-input");
-      this.searchInput.placeholder = "Search logins…";
-      this.searchInput.setAttribute("aria-label", "Search logins");
+      this.searchInput.placeholder = this.getTranslation("search");
+      this.searchInput.setAttribute("aria-label", this.getTranslation("searchAutofillSuggestions"));
       this.searchInput.autocomplete = "off";
       this.searchInput.spellcheck = false;
       this.searchInput.addEventListener(EVENTS.INPUT, this.handleSearchInput);
@@ -750,6 +751,16 @@ export class AutofillInlineMenuList extends AutofillInlineMenuPageElement {
 
     this.searchInput.value = this.searchQuery;
     this.inlineMenuListContainer.appendChild(this.searchContainer);
+  }
+
+  /**
+   * Clears the query and drops the search field, so a newly initialized list
+   * starts unfiltered and builds a field bound to its own container.
+   */
+  private resetSearch() {
+    this.searchQuery = "";
+    this.searchInput = undefined;
+    this.searchContainer = undefined;
   }
 
   private handleSearchInput = () => {

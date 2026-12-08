@@ -1914,8 +1914,25 @@ describe("AutofillInlineMenuList", () => {
         expect((newItemButton as HTMLElement).focus).toHaveBeenCalled();
       });
 
-      it("focuses the first cipher button element if the cipher list is populated", () => {
+      it("focuses the search field if the cipher list has more than one cipher", () => {
         postWindowMessage(createInitAutofillInlineMenuListMessageMock());
+        const searchInput = autofillInlineMenuList["inlineMenuListContainer"].querySelector(
+          ".inline-menu-list-search-input",
+        );
+        jest.spyOn(searchInput as HTMLElement, "focus");
+
+        postWindowMessage({ command: "focusAutofillInlineMenuList", token: "test-token" });
+
+        expect((searchInput as HTMLElement).focus).toHaveBeenCalled();
+      });
+
+      it("focuses the first cipher button element if the cipher list has a single cipher", async () => {
+        postWindowMessage(
+          createInitAutofillInlineMenuListMessageMock({
+            ciphers: [createAutofillOverlayCipherDataMock(1)],
+          }),
+        );
+        await flushPromises();
         const firstCipherItem =
           autofillInlineMenuList["inlineMenuListContainer"].querySelector(".fill-cipher-button");
         jest.spyOn(firstCipherItem as HTMLElement, "focus");
@@ -2033,6 +2050,158 @@ describe("AutofillInlineMenuList", () => {
         },
         expectedOrigin,
       );
+    });
+  });
+
+  describe("searching the inline menu list", () => {
+    const ciphers = [
+      createAutofillOverlayCipherDataMock(1, {
+        name: "Work email",
+        login: { username: "jane@work.example", passkey: null },
+      }),
+      createAutofillOverlayCipherDataMock(2, {
+        name: "Personal email",
+        login: { username: "jane@home.example", passkey: null },
+      }),
+      createAutofillOverlayCipherDataMock(3, {
+        name: "Shared mailbox",
+        login: { username: "support@work.example", passkey: null },
+      }),
+    ];
+
+    const getContainer = (): HTMLElement => autofillInlineMenuList["inlineMenuListContainer"];
+    const getSearchInput = () =>
+      getContainer().querySelector<HTMLInputElement>(".inline-menu-list-search-input");
+    const getFillButtonTexts = () =>
+      Array.from(getContainer().querySelectorAll(".fill-cipher-button")).map(
+        (button) => button.textContent,
+      );
+    const search = (value: string) => {
+      const searchInput = getSearchInput();
+      searchInput.value = value;
+      searchInput.dispatchEvent(new Event("input"));
+    };
+
+    beforeEach(() => {
+      postWindowMessage(createInitAutofillInlineMenuListMessageMock({ ciphers, portKey }));
+    });
+
+    it("shows a search field above the list when more than one item is offered", () => {
+      const searchInput = getSearchInput();
+
+      expect(searchInput).not.toBeNull();
+      expect(searchInput.placeholder).toBe("search");
+      expect(searchInput.getAttribute("aria-label")).toBe("searchAutofillSuggestions");
+      expect(getContainer().firstElementChild.classList).toContain("inline-menu-list-search");
+    });
+
+    it("does not show a search field when only one item is offered", async () => {
+      postWindowMessage(
+        createInitAutofillInlineMenuListMessageMock({ ciphers: [ciphers[0]], portKey }),
+      );
+      await flushPromises();
+
+      expect(getSearchInput()).toBeNull();
+    });
+
+    it("filters the list by item name and username, ignoring case", () => {
+      search("EMAIL");
+      expect(getFillButtonTexts()).toHaveLength(2);
+
+      search("work.example");
+      expect(getFillButtonTexts()).toHaveLength(2);
+      expect(getFillButtonTexts().join(" ")).toContain("Shared mailbox");
+    });
+
+    it("requires every word of the query to match", () => {
+      search("work email");
+
+      const texts = getFillButtonTexts();
+      expect(texts).toHaveLength(1);
+      expect(texts[0]).toContain("Work email");
+    });
+
+    it("keeps the search field and its text when nothing matches", () => {
+      search("no such item");
+
+      expect(getFillButtonTexts()).toHaveLength(0);
+      expect(getContainer().querySelector(".no-items")).not.toBeNull();
+      expect(getSearchInput().value).toBe("no such item");
+    });
+
+    it("shows every item again when the query is cleared", () => {
+      search("personal");
+      search("");
+
+      expect(getFillButtonTexts()).toHaveLength(3);
+    });
+
+    it("starts unfiltered when the list is initialized again", async () => {
+      search("personal");
+
+      postWindowMessage(createInitAutofillInlineMenuListMessageMock({ ciphers, portKey }));
+      await flushPromises();
+
+      expect(getSearchInput().value).toBe("");
+      expect(getFillButtonTexts()).toHaveLength(3);
+    });
+
+    it("keeps the query when the list of items is updated", () => {
+      search("personal");
+
+      postWindowMessage({ command: "updateAutofillInlineMenuListCiphers", ciphers });
+
+      expect(getSearchInput().value).toBe("personal");
+      expect(getFillButtonTexts()).toHaveLength(1);
+    });
+
+    it("fills the first match when Enter is pressed in the search field", () => {
+      search("shared");
+
+      getSearchInput().dispatchEvent(new KeyboardEvent("keyup", { code: "Enter" }));
+
+      expect(globalThis.parent.postMessage).toHaveBeenCalledWith(
+        {
+          command: "fillAutofillInlineMenuCipher",
+          inlineMenuCipherId: "3",
+          usePasskey: false,
+          portKey,
+          token: "test-token",
+        },
+        expectedOrigin,
+      );
+    });
+
+    it("moves focus to the first match when ArrowDown is pressed in the search field", () => {
+      search("personal");
+      const firstFillButton = getContainer().querySelector<HTMLElement>(".fill-cipher-button");
+      jest.spyOn(firstFillButton, "focus");
+
+      getSearchInput().dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowDown" }));
+
+      expect(firstFillButton.focus).toHaveBeenCalled();
+    });
+
+    it("sends typed characters to the search field when a list item has focus", () => {
+      const searchInput = getSearchInput();
+      jest.spyOn(searchInput, "focus");
+      const firstFillButton = getContainer().querySelector<HTMLElement>(".fill-cipher-button");
+
+      firstFillButton.dispatchEvent(new KeyboardEvent("keydown", { key: "w", bubbles: true }));
+
+      expect(searchInput.focus).toHaveBeenCalled();
+    });
+
+    it("does not take focus for shortcuts typed on a list item", () => {
+      const searchInput = getSearchInput();
+      jest.spyOn(searchInput, "focus");
+      const firstFillButton = getContainer().querySelector<HTMLElement>(".fill-cipher-button");
+
+      firstFillButton.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "c", ctrlKey: true, bubbles: true }),
+      );
+
+      expect(searchInput.focus).not.toHaveBeenCalled();
     });
   });
 });

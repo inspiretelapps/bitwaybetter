@@ -170,6 +170,8 @@ const overlayPagesTranslations = {
   noItemsToShow: "noItemsToShow",
   newItem: "newItem",
   addNewVaultItem: "addNewVaultItem",
+  search: "search",
+  searchAutofillSuggestions: "searchAutofillSuggestions",
 };
 export function createInitAutofillInlineMenuButtonMessageMock(
   customFields = {},

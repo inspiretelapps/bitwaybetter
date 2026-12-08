@@ -2714,6 +2714,8 @@ export class OverlayBackground implements OverlayBackgroundInterface {
         "passwords",
         "regeneratePassword",
         "saveToBitwarden",
+        "search",
+        "searchAutofillSuggestions",
         "toggleBitwardenVaultOverlay",
         "totpCodeAria",
         "totpSecondsSpanAria",

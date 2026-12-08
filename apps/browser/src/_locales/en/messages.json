@@ -5169,6 +5169,10 @@
     "message": "New item",
     "description": "Button text to display in overlay when there are no matching items"
   },
+  "searchAutofillSuggestions": {
+    "message": "Search autofill suggestions",
+    "description": "Screen reader label for the search field at the top of the inline autofill menu"
+  },
   "addNewVaultItem": {
     "message": "Add new vault item",
     "description": "Screen reader text (aria-label) for new item button in overlay"

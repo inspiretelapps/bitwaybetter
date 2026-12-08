@@ -282,6 +282,17 @@ exports[`AutofillInlineMenuList initAutofillInlineMenuList the list of ciphers f
 <div
   class="inline-menu-list-container theme_light"
 >
+  <div
+    class="inline-menu-list-search"
+  >
+    <input
+      aria-label="searchAutofillSuggestions"
+      autocomplete="off"
+      class="inline-menu-list-search-input"
+      placeholder="search"
+      type="search"
+    />
+  </div>
   <ul
     class="inline-menu-list-actions"
     role="list"
@@ -794,6 +805,17 @@ exports[`AutofillInlineMenuList initAutofillInlineMenuList the list of ciphers f
 <div
   class="inline-menu-list-container theme_light"
 >
+  <div
+    class="inline-menu-list-search"
+  >
+    <input
+      aria-label="searchAutofillSuggestions"
+      autocomplete="off"
+      class="inline-menu-list-search-input"
+      placeholder="search"
+      type="search"
+    />
+  </div>
   <ul
     class="inline-menu-list-actions"
     role="list"
@@ -1189,6 +1211,17 @@ exports[`AutofillInlineMenuList initAutofillInlineMenuList the list of ciphers f
 <div
   class="inline-menu-list-container theme_light"
 >
+  <div
+    class="inline-menu-list-search"
+  >
+    <input
+      aria-label="searchAutofillSuggestions"
+      autocomplete="off"
+      class="inline-menu-list-search-input"
+      placeholder="search"
+      type="search"
+    />
+  </div>
   <ul
     class="inline-menu-list-actions"
     role="list"
@@ -1584,6 +1617,17 @@ exports[`AutofillInlineMenuList initAutofillInlineMenuList the list of ciphers f
 <div
   class="inline-menu-list-container theme_light"
 >
+  <div
+    class="inline-menu-list-search"
+  >
+    <input
+      aria-label="searchAutofillSuggestions"
+      autocomplete="off"
+      class="inline-menu-list-search-input"
+      placeholder="search"
+      type="search"
+    />
+  </div>
   <ul
     class="inline-menu-list-actions"
     role="list"
@@ -2075,6 +2119,17 @@ exports[`AutofillInlineMenuList initAutofillInlineMenuList the list of ciphers f
 <div
   class="inline-menu-list-container theme_light"
 >
+  <div
+    class="inline-menu-list-search"
+  >
+    <input
+      aria-label="searchAutofillSuggestions"
+      autocomplete="off"
+      class="inline-menu-list-search-input"
+      placeholder="search"
+      type="search"
+    />
+  </div>
   <ul
     class="inline-menu-list-actions"
     role="list"
