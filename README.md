@@ -6,6 +6,11 @@ When a website has several saved logins, the official extension shows them all i
 
 > Bitwaybetter is not made, endorsed or supported by Bitwarden, Inc. "Bitwarden" is a trademark of Bitwarden, Inc. This is a modified build of their open-source [browser extension](https://github.com/bitwarden/clients), released under the same GPL-3.0 licence. It signs in to the normal Bitwarden servers with your normal Bitwarden account.
 
+<p>
+  <img src="docs/bitwaybetter/1-search-box.png" width="400" alt="The autofill menu with a search box at the top" />
+  <img src="docs/bitwaybetter/2-filtered.png" width="400" alt="The autofill menu after typing &quot;work&quot;, showing only the matching items" />
+</p>
+
 ## What it adds
 
 - A search box at the top of the autofill menu whenever two or more items match the field.
