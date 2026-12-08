@@ -46,6 +46,16 @@ on:
         type: boolean
         default: true
 
+# On a pull request, a new push cancels this workflow's older runs for the same
+# PR. Every other event (push, manual run, release, and calls from the *-target
+# workflows) gets a group of its own, so those runs are never cancelled or
+# replaced. The file name in the group keeps a nested call (Build Desktop ->
+# build-browser.yml) out of its caller's group: inside a called workflow,
+# github.workflow is the caller's name, and a shared group would deadlock.
+concurrency:
+  group: ${{ github.workflow }}-build-desktop-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 defaults:
   run:
     shell: bash
@@ -91,6 +101,7 @@ jobs:
       hotfix_branch_exists: ${{ steps.branch-check.outputs.hotfix_branch_exists }}
       node_version: ${{ steps.retrieve-node-version.outputs.node_version }}
       has_secrets: ${{ steps.check-secrets.outputs.has_secrets }}
+      macos_packaging: ${{ steps.macos-packaging.outputs.macos_packaging }}
     defaults:
       run:
         working-directory: apps/desktop
@@ -186,6 +197,26 @@ jobs:
         run: |
           has_secrets=${{ secrets.AZURE_CLIENT_ID != '' }}
           echo "has_secrets=$has_secrets" >> "$GITHUB_OUTPUT"
+
+      # The macOS release packaging (Safari extension, signed .dmg and its
+      # validation, beta build, App Store .pkg) takes 9 macOS jobs per run, and the
+      # org shares a small pool of concurrent hosted macOS runners. PRs skip it and
+      # still build and sign the app in macos-build. To package a PR, add the
+      # `ci:full-desktop-build` label and push a commit, or run this workflow
+      # manually on the branch. Pushes, manual runs and signed fork builds
+      # (build-desktop-target.yml) always package.
+      - name: Check whether to package macOS release artifacts
+        id: macos-packaging
+        env:
+          _HAS_SECRETS: ${{ steps.check-secrets.outputs.has_secrets }}
+          _FULL_BUILD: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full-desktop-build') }}
+        run: |
+          if [[ "$_HAS_SECRETS" == "true" && "$_FULL_BUILD" == "true" ]]; then
+            echo "macos_packaging=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "macos_packaging=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping macOS release packaging. To build it on a PR, add the 'ci:full-desktop-build' label and push, or run this workflow manually on the branch."
+          fi
 
   linux:
     name: Linux Build [${{ matrix.variant }}]
@@ -1579,7 +1610,7 @@ jobs:
   browser-build:
     name: Browser Build
     needs: setup
-    if: ${{ needs.setup.outputs.has_secrets == 'true' }}
+    if: ${{ needs.setup.outputs.macos_packaging == 'true' }}
     uses: ./.github/workflows/build-browser.yml
     with:
       safari_only: true
@@ -1604,7 +1635,7 @@ jobs:
             artifact_prefix: "bit-"
             browser_artifact_prefix: "bit-"
     runs-on: macos-15
-    if: ${{ needs.setup.outputs.has_secrets == 'true' }}
+    if: ${{ needs.setup.outputs.macos_packaging == 'true' }}
     needs:
       - browser-build
       - macos-build
@@ -1915,7 +1946,7 @@ jobs:
             license_type: commercial
             artifact_prefix: "bit-"
     runs-on: macos-15
-    if: ${{ needs.setup.outputs.has_secrets == 'true' }}
+    if: ${{ needs.setup.outputs.macos_packaging == 'true' }}
     needs:
       - setup
     permissions:
@@ -2183,7 +2214,7 @@ jobs:
             browser_artifact_prefix: "bit-"
             build_number_suffix: ".1"
     runs-on: macos-15
-    if: ${{ needs.setup.outputs.has_secrets == 'true' }}
+    if: ${{ needs.setup.outputs.macos_packaging == 'true' }}
     needs:
       - browser-build
       - macos-build

@@ -18,6 +18,16 @@ on:
   workflow_dispatch:
     inputs: {}
 
+# On a pull request, a new push cancels this workflow's older runs for the same
+# PR. Every other event (push, manual run, release, and calls from the *-target
+# workflows) gets a group of its own, so those runs are never cancelled or
+# replaced. The file name in the group keeps a nested call (Build Desktop ->
+# build-browser.yml) out of its caller's group: inside a called workflow,
+# github.workflow is the caller's name, and a shared group would deadlock.
+concurrency:
+  group: ${{ github.workflow }}-lint-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 defaults:
   run:
     shell: bash
