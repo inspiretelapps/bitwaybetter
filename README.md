@@ -77,7 +77,7 @@ The extension is built from the [`bitwaybetter` branch](https://github.com/inspi
 1. _Add search field to the inline autofill menu list_: the feature.
 2. _Translate inline menu search, reset it on re-init, add tests_.
 3. _Rebrand as Bitwaybetter (unofficial build)_: the name and icons, so it is not mistaken for the official extension.
-4. _Add Bitwaybetter README with install notes_: this page.
+4. _Add Bitwaybetter README with install notes_ and _Add screenshots to README_: this page.
 
 To build it yourself (Node.js 24):
 
